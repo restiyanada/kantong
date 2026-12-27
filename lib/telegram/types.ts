@@ -14,7 +14,6 @@ export interface DailyParsed {
   needsCategory: boolean;
   note: string;
   date: string; // YYYY-MM-DD
-  backdated: boolean;
 }
 
 export interface SavingsParsed {
@@ -26,7 +25,6 @@ export interface SavingsParsed {
   goal: string;
   note: string;
   date: string; // YYYY-MM-DD
-  backdated: boolean;
 }
 
 export interface DepositoOpenParsed {
@@ -37,7 +35,6 @@ export interface DepositoOpenParsed {
   termMonths: number;
   openedDate: string; // YYYY-MM-DD
   maturityDate: string; // YYYY-MM-DD
-  backdated: boolean;
 }
 
 export interface DepositoCairkanParsed {

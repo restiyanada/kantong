@@ -38,9 +38,7 @@ export function parseDanamon(subject: string, body: string): ParseResult {
     return { skip: true, reason: "transaction not successful" };
   }
 
-  const referenceId = /No\.\s*Referensi\s+(\S+)/.exec(body)?.[1];
-
-  if (isTransfer) return parseTransfer(body, referenceId);
+  if (isTransfer) return parseTransfer(body);
 
   const amountMatch = /Nominal\s+Rp\.?\s*([\d.,]+)/.exec(body);
   const amount = amountMatch ? normalizeIDRAmount(amountMatch[1]) : null;
@@ -61,11 +59,10 @@ export function parseDanamon(subject: string, body: string): ParseResult {
     pending: category === null,
     note: merchant,
     date,
-    referenceId,
   };
 }
 
-function parseTransfer(body: string, referenceId: string | undefined): ParseResult {
+function parseTransfer(body: string): ParseResult {
   const recipientMatch = /Nama Penerima\s+(.+)/.exec(body);
   const recipient = recipientMatch ? decodeHtmlEntities(recipientMatch[1].trim()) : null;
 
@@ -91,6 +88,5 @@ function parseTransfer(body: string, referenceId: string | undefined): ParseResu
     pending: category === null,
     note: `Transfer to ${recipient}`,
     date,
-    referenceId,
   };
 }

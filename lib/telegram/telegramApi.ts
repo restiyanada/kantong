@@ -44,18 +44,6 @@ export async function answerCallbackQuery(
   });
 }
 
-/** Removes the inline keyboard after a selection is made, so it can't be tapped twice. */
-export async function editMessageReplyMarkup(
-  chatId: number,
-  messageId: number
-): Promise<void> {
-  await callTelegramApi("editMessageReplyMarkup", {
-    chat_id: chatId,
-    message_id: messageId,
-    reply_markup: { inline_keyboard: [] },
-  });
-}
-
 export async function editMessageText(
   chatId: number,
   messageId: number,

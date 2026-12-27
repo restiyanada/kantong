@@ -67,7 +67,6 @@ describe("parseDBS", () => {
     expect(result.note).toBe("REMBOELAN CITOS");
     expect(result.category).toBe("Other"); // unmapped merchant
     expect(result.pending).toBe(true);
-    expect(result.referenceId).toBe("20260716114701956262");
   });
 
   it("parses the real FMI PLAZA OLEOS email that exposed the greedy-merchant-regex bug", () => {
@@ -177,7 +176,6 @@ Kamu berhasil melakukan isi ulang token PLN ke ISMAIL DAWALLANG 12 pada 15-Oct-2
     expect(result.note).toBe("PLN PREPAID");
     expect(result.category).toBe("Bills");
     expect(result.pending).toBe(false);
-    expect(result.referenceId).toBe("M63662");
   });
 
   it("returns null for unrecognized body/subject shapes", () => {

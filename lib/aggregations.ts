@@ -64,15 +64,14 @@ export interface CategoryTotal {
   total: number;
 }
 
-/** Sums amounts per category for a given month (YYYY-MM). Excludes pending entries. */
+/** Sums expense amounts per category for a given month (YYYY-MM). Excludes pending entries. */
 export function computeCategoryBreakdown(
   transactions: DailyTransactionDecrypted[],
-  month: string,
-  type: "expense" | "income" = "expense"
+  month: string
 ): CategoryTotal[] {
   const totals = new Map<string, number>();
   for (const t of transactions) {
-    if (t.pending || t.type !== type || !t.date.startsWith(month)) continue;
+    if (t.pending || t.type !== "expense" || !t.date.startsWith(month)) continue;
     totals.set(t.category, (totals.get(t.category) ?? 0) + t.amount);
   }
   return [...totals.entries()]
@@ -99,24 +98,16 @@ export function computeCycleSpendByCategory(
   return totals;
 }
 
-export interface MonthlyTotals {
-  income: number;
-  expense: number;
-}
-
-/** Income/expense totals for a month (YYYY-MM). Includes pending entries. */
-export function computeMonthlyTotals(
+/** Total expense for a month (YYYY-MM). Includes pending entries. */
+export function computeMonthlyExpense(
   transactions: DailyTransactionDecrypted[],
   month: string
-): MonthlyTotals {
-  let income = 0;
+): number {
   let expense = 0;
   for (const t of transactions) {
-    if (!t.date.startsWith(month)) continue;
-    if (t.type === "income") income += t.amount;
-    else expense += t.amount;
+    if (t.type === "expense" && t.date.startsWith(month)) expense += t.amount;
   }
-  return { income, expense };
+  return expense;
 }
 
 export interface TransactionFilter {
@@ -132,10 +123,13 @@ export function filterDailyTransactions(
 ): DailyTransactionDecrypted[] {
   const search = filter.searchText?.trim().toLowerCase();
   return transactions
-    .filter((t) => !filter.month || t.date.startsWith(filter.month))
-    .filter((t) => !filter.type || filter.type === "all" || t.type === filter.type)
-    .filter((t) => !filter.category || t.category === filter.category)
-    .filter((t) => !search || t.note.toLowerCase().includes(search))
+    .filter(
+      (t) =>
+        (!filter.month || t.date.startsWith(filter.month)) &&
+        (!filter.type || filter.type === "all" || t.type === filter.type) &&
+        (!filter.category || t.category === filter.category) &&
+        (!search || t.note.toLowerCase().includes(search))
+    )
     .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt));
 }
 
@@ -161,16 +155,6 @@ export function groupTransactionsByDay(
     }
   }
   return groups;
-}
-
-/** Slices day groups into a page of `groupsPerPage` complete days (1-indexed page). */
-export function paginateDayGroups(
-  groups: DayGroup[],
-  page: number,
-  groupsPerPage: number
-): DayGroup[] {
-  const start = (page - 1) * groupsPerPage;
-  return groups.slice(start, start + groupsPerPage);
 }
 
 // ---- Savings ---------------------------------------------------------------
@@ -220,29 +204,6 @@ export function depositoBadge(
 }
 
 // ---- All view ---------------------------------------------------------------
-
-export interface NetWorthBreakdown {
-  daily: number;
-  savings: number;
-  deposito: number;
-  total: number;
-}
-
-/**
- * Splits net worth into the three pockets. Savings and Deposito are funded
- * from the same bank money that income/expenses flow through, so moving
- * money into them doesn't create wealth: Daily is whatever of the logged
- * flow (all income − all expenses) isn't currently parked in Savings or
- * Deposito, and the total is the flow itself. A transfer into Nabung moves
- * money from Daily to Savings; a matured deposito moves it back.
- */
-export function computeNetWorth(
-  dailyFlow: number,
-  savings: number,
-  deposito: number
-): NetWorthBreakdown {
-  return { daily: dailyFlow - savings - deposito, savings, deposito, total: dailyFlow };
-}
 
 export interface GoalBalance {
   goal: string;

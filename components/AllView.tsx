@@ -5,8 +5,8 @@ import { Wallet, PiggyBank, Landmark } from "lucide-react";
 import {
   computeDepositoTotal,
   computeMonthChange,
-  computeNetWorth,
   computeNetWorthOverTime,
+  computeSavingsBalance,
   filterByTimeRange,
   type TimeRange,
 } from "@/lib/aggregations";
@@ -15,7 +15,7 @@ import { useBalanceVisibility } from "@/lib/balanceVisibility";
 import { BalanceCard } from "./BalanceCard";
 import { Panel } from "./Panel";
 import { TimeRangeTabs } from "./TimeRangeTabs";
-import { NetWorthChart, type NetWorthSeriesConfig } from "./NetWorthChart";
+import { TrendChart, type TrendSeries } from "./TrendChart";
 import { AllocationList } from "./AllocationList";
 import type {
   DailyTransactionDecrypted,
@@ -29,7 +29,7 @@ const POCKET_META = [
   { key: "deposito", label: "Deposito", color: "#2E8F94", icon: Landmark },
 ] as const;
 
-const SAVINGS_DEPOSITO_SERIES: NetWorthSeriesConfig[] = [
+const SAVINGS_DEPOSITO_SERIES: TrendSeries[] = [
   { key: "savings", label: "Savings", color: "#8659B5" },
   { key: "deposito", label: "Deposito", color: "#2E8F94" },
 ];
@@ -50,25 +50,22 @@ export function AllView({
   const [range, setRange] = useState<TimeRange>("3M");
   const { hidden } = useBalanceVisibility();
 
-  // All logged income − expenses; computeNetWorth takes out what's parked in Savings/Deposito.
+  // Savings and Deposito are funded from the same bank money that income/expenses
+  // flow through, so Daily is whatever logged flow isn't parked in them.
   const dailyFlow = useMemo(
     () => daily.reduce((sum, t) => sum + (t.type === "income" ? t.amount : -t.amount), 0),
     [daily]
   );
-  const savingsBalance = useMemo(
-    () => savings.reduce((sum, t) => sum + (t.direction === "in" ? t.amount : -t.amount), 0),
-    [savings]
-  );
+  const savingsBalance = useMemo(() => computeSavingsBalance(savings), [savings]);
   const depositoTotal = useMemo(
     () => computeDepositoTotal(deposito, todayISO),
     [deposito, todayISO]
   );
 
-  const breakdown = computeNetWorth(dailyFlow, savingsBalance, depositoTotal);
   const values: Record<string, number> = {
-    daily: breakdown.daily,
-    savings: breakdown.savings,
-    deposito: breakdown.deposito,
+    daily: dailyFlow - savingsBalance - depositoTotal,
+    savings: savingsBalance,
+    deposito: depositoTotal,
   };
 
   const trendPoints = useMemo(
@@ -84,7 +81,7 @@ export function AllView({
     <div className="space-y-4 sm:space-y-6">
       <BalanceCard
         label="Total net worth"
-        balance={breakdown.total}
+        balance={dailyFlow}
         caption={`${displaySignedIDR(computeMonthChange(trendPoints, todayISO), hidden)} this month`}
       />
 
@@ -106,7 +103,7 @@ export function AllView({
           <h2 className="text-sm font-medium text-[#1A1B1E]">Savings &amp; Deposito over time</h2>
           <TimeRangeTabs value={range} onChange={setRange} />
         </div>
-        <NetWorthChart points={chartPoints} series={SAVINGS_DEPOSITO_SERIES} />
+        <TrendChart points={chartPoints} series={SAVINGS_DEPOSITO_SERIES} stacked />
       </Panel>
     </div>
   );

@@ -79,7 +79,6 @@ function parsePlnTopup(body: string): DBSParseResult {
     pending: category === null,
     note,
     date,
-    referenceId: /Nomor referensi transaksi\s*:\s*(\S+)/i.exec(body)?.[1],
   };
 }
 
@@ -153,8 +152,6 @@ function parseDigibankQRIS(body: string): ParseResult {
   const merchantMatch = /Nama Merchant:\s*(.+?)(?:\s{2,}\d+\.|$)/.exec(body);
   const merchant = decodeHtmlEntities(merchantMatch ? merchantMatch[1].trim() : "DBS");
 
-  const referenceMatch = /Reff ID:\s*(\S+)/.exec(body);
-
   const category = categorizeMerchant(merchant);
 
   return {
@@ -163,7 +160,6 @@ function parseDigibankQRIS(body: string): ParseResult {
     pending: category === null,
     note: merchant,
     date,
-    referenceId: referenceMatch?.[1],
   };
 }
 

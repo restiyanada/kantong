@@ -6,14 +6,28 @@ import {
   XAxis,
   YAxis,
   Tooltip,
+  Legend,
   ResponsiveContainer,
   CartesianGrid,
 } from "recharts";
 import { displayIDR, formatShortDate } from "@/lib/format";
 import { useBalanceVisibility } from "@/lib/balanceVisibility";
-import type { DailySpendPoint } from "@/lib/aggregations";
 
-export function DailySpendChart({ points }: { points: DailySpendPoint[] }) {
+export interface TrendSeries {
+  key: string;
+  label?: string;
+  color: string;
+}
+
+export function TrendChart<T extends { date: string }>({
+  points,
+  series,
+  stacked = false,
+}: {
+  points: T[];
+  series: TrendSeries[];
+  stacked?: boolean;
+}) {
   const { hidden } = useBalanceVisibility();
 
   if (points.length === 0) {
@@ -25,15 +39,20 @@ export function DailySpendChart({ points }: { points: DailySpendPoint[] }) {
     );
   }
 
+  const labelFor = (key: unknown) =>
+    series.find((s) => s.key === key)?.label ?? String(key);
+
   return (
     <div className="h-64 w-full">
       <ResponsiveContainer width="100%" height="100%">
         <AreaChart data={points} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
           <defs>
-            <linearGradient id="spendFill" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#B23B3B" stopOpacity={0.18} />
-              <stop offset="100%" stopColor="#B23B3B" stopOpacity={0} />
-            </linearGradient>
+            {series.map((s) => (
+              <linearGradient key={s.key} id={`fill-${s.key}`} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor={s.color} stopOpacity={stacked ? 0.5 : 0.18} />
+                <stop offset="100%" stopColor={s.color} stopOpacity={stacked ? 0.15 : 0} />
+              </linearGradient>
+            ))}
           </defs>
           <CartesianGrid stroke="#EFEFEC" vertical={false} />
           <XAxis
@@ -51,7 +70,11 @@ export function DailySpendChart({ points }: { points: DailySpendPoint[] }) {
             width={0}
           />
           <Tooltip
-            formatter={(value) => displayIDR(Number(value), hidden)}
+            formatter={(value, name) =>
+              series.length > 1
+                ? [displayIDR(Number(value), hidden), labelFor(name)]
+                : displayIDR(Number(value), hidden)
+            }
             labelFormatter={(label) => formatShortDate(String(label))}
             contentStyle={{
               borderRadius: 10,
@@ -60,14 +83,21 @@ export function DailySpendChart({ points }: { points: DailySpendPoint[] }) {
               fontSize: 12,
             }}
           />
-          <Area
-            type="monotone"
-            dataKey="expense"
-            stroke="#B23B3B"
-            strokeWidth={2.25}
-            fill="url(#spendFill)"
-            animationDuration={400}
-          />
+          {series.length > 1 && (
+            <Legend formatter={labelFor} wrapperStyle={{ fontSize: 12 }} />
+          )}
+          {series.map((s) => (
+            <Area
+              key={s.key}
+              type="monotone"
+              dataKey={s.key}
+              stackId={stacked ? "stack" : undefined}
+              stroke={s.color}
+              strokeWidth={stacked ? 1.5 : 2.25}
+              fill={`url(#fill-${s.key})`}
+              animationDuration={400}
+            />
+          ))}
         </AreaChart>
       </ResponsiveContainer>
     </div>

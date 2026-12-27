@@ -1,6 +1,5 @@
 import { describe, it, expect } from "vitest";
 import { parseLine } from "../parseLine";
-import { parseMessage } from "../parseMessage";
 
 const TODAY = "2026-07-07"; // fixed reference date for deterministic tests
 
@@ -15,7 +14,6 @@ describe("Daily pocket (5.1, 5.2)", () => {
       needsCategory: false,
       note: "nasi goreng warteg deket kantor",
       date: TODAY,
-      backdated: false,
     });
   });
 
@@ -173,7 +171,6 @@ describe("Backdated entries (5.5)", () => {
       amount: 50000,
       category: "Food",
       date: "2026-06-25",
-      backdated: true,
     });
   });
 
@@ -183,7 +180,6 @@ describe("Backdated entries (5.5)", () => {
       kind: "savings",
       amount: 500000,
       date: "2026-06-27",
-      backdated: true,
     });
   });
 
@@ -196,33 +192,5 @@ describe("Backdated entries (5.5)", () => {
   it("errors on an invalid calendar date", () => {
     const result = parseLine("31/02 50000 food note", TODAY);
     expect(result.kind).toBe("error");
-  });
-});
-
-describe("parseMessage (bulk paste, 5.5)", () => {
-  it("parses every line from the PRD's bulk example and summarizes correctly", () => {
-    const message = [
-      "25/06 50000 food nasi padang",
-      "25/06 20000 transport ojek",
-      "26/06 120000 bills listrik",
-      "27/06 nabung +500000 tabungan bulanan",
-    ].join("\n");
-
-    const result = parseMessage(message, TODAY);
-    expect(result.summary).toEqual({ total: 4, logged: 4, needsAttention: 0 });
-    expect(result.summaryText).toBe("4 logged, 0 need attention");
-    expect(result.lines[0]).toMatchObject({ kind: "daily", category: "Food" });
-    expect(result.lines[3]).toMatchObject({ kind: "savings" });
-  });
-
-  it("doesn't let one ambiguous line block the rest of the bulk paste", () => {
-    const message = ["25000 food breakfast", "30000 xyz unclear item", "10000 transport bus"].join(
-      "\n"
-    );
-
-    const result = parseMessage(message, TODAY);
-    expect(result.summary).toEqual({ total: 3, logged: 2, needsAttention: 1 });
-    expect(result.lines[1]).toMatchObject({ needsCategory: true });
-    expect(result.lines[2]).toMatchObject({ category: "Transport" });
   });
 });

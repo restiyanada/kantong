@@ -1,13 +1,6 @@
-const ENGLISH_MONTHS: Record<string, string> = {
-  jan: "01", feb: "02", mar: "03", apr: "04", may: "05", jun: "06",
-  jul: "07", aug: "08", sep: "09", oct: "10", nov: "11", dec: "12",
-};
-
-// BCA writes 3-letter month abbreviations in Indonesian, DBS in English.
-// Most overlap (Jan, Feb, Mar, Apr, Jun, Jul, Sep, Nov), but four don't:
-// Mei/Agu/Okt/Des vs May/Aug/Oct/Dec. A parser that knows only one language
-// silently fails on those four months for the other bank (only ever caught
-// because samples from overlapping months parsed fine), so accept both.
+// BCA writes 3-letter month abbreviations in Indonesian, DBS and Grab in
+// English. Most overlap (Jan, Feb, Mar, Apr, Jun, Jul, Sep, Nov), but four
+// don't: Mei/Agu/Okt/Des vs May/Aug/Oct/Dec. Accept both everywhere.
 const MONTH_ABBREV: Record<string, string> = {
   jan: "01", feb: "02", mar: "03", apr: "04", mei: "05", may: "05",
   jun: "06", jul: "07", agu: "08", aug: "08", sep: "09", okt: "10",
@@ -20,40 +13,20 @@ const INDONESIAN_MONTHS: Record<string, string> = {
   november: "11", desember: "12",
 };
 
-const ENGLISH_MONTH_PATTERN = Object.keys(ENGLISH_MONTHS).join("|");
+const ABBREV_MONTH_RE = new RegExp(
+  `(?<!\\d)(\\d{1,2})[\\s-]+(${Object.keys(MONTH_ABBREV).join("|")})[a-z]*[\\s-]+(\\d{2,4})`,
+  "i"
+);
 
 /**
- * "13 Jul 2026" / "13 Jul 26" -> "2026-07-13" (BCA, Grab).
- *
- * The month must be a real abbreviation (not any 3 letters) and the day
- * number can't be preceded by another digit — without both guards this can
- * false-positive on unrelated text, e.g. matching the trailing "00" in
- * "Rp 13000\nTanggal\n12 Jun 26" as a fake day before ever reaching the
- * real "12 Jun 26" date that follows.
- */
-export function parseEnglishAbbrevDate(text: string): string | null {
-  const re = new RegExp(
-    `(?<!\\d)(\\d{1,2})\\s+(${ENGLISH_MONTH_PATTERN})[a-z]*\\s+(\\d{2,4})`,
-    "i"
-  );
-  const match = re.exec(text);
-  if (!match) return null;
-  const [, day, monAbbrev, yearRaw] = match;
-  const month = ENGLISH_MONTHS[monAbbrev.toLowerCase()];
-  if (!month) return null;
-  const year = yearRaw.length === 2 ? `20${yearRaw}` : yearRaw;
-  return `${year}-${month}-${day.padStart(2, "0")}`;
-}
-
-/**
- * "26 Mei 2026" / "10 Oct 2026" / "25-Sep-2026" -> YYYY-MM-DD (BCA, DBS).
- * Accepts Indonesian or English 3-letter month abbreviations. Same
- * lookbehind protection as parseEnglishAbbrevDate, for the same reason.
+ * "26 Mei 2026" / "13 Jul 26" / "25-Sep-2026" -> YYYY-MM-DD (BCA, DBS, Grab).
+ * Accepts Indonesian or English 3-letter month abbreviations. The month must
+ * be a real abbreviation and the day cannot be preceded by another digit so
+ * trailing digits in amounts (e.g. "Rp 13000\nTanggal\n12 Jun 26") never
+ * false-positive before the real date.
  */
 export function parseAbbrevMonthDate(text: string): string | null {
-  const pattern = Object.keys(MONTH_ABBREV).join("|");
-  const re = new RegExp(`(?<!\\d)(\\d{1,2})[\\s-]+(${pattern})[a-z]*[\\s-]+(\\d{2,4})`, "i");
-  const match = re.exec(text);
+  const match = ABBREV_MONTH_RE.exec(text);
   if (!match) return null;
   const [, day, monAbbrev, yearRaw] = match;
   const month = MONTH_ABBREV[monAbbrev.toLowerCase()];

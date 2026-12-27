@@ -7,20 +7,22 @@ import {
   filterByTimeRange,
   computeCategoryBreakdown,
   computeCycleSpendByCategory,
-  computeMonthlyTotals,
+  computeMonthlyExpense,
   type TimeRange,
 } from "@/lib/aggregations";
-import { monthOf, shiftMonth, budgetCycleOf, formatMonthLabel, PAYDAY_DAY } from "@/lib/month";
+import { shiftMonth, budgetCycleOf, formatMonthLabel, PAYDAY_DAY } from "@/lib/month";
 import { displayIDR } from "@/lib/format";
 import { useBalanceVisibility } from "@/lib/balanceVisibility";
 import { categoryColor } from "@/lib/categoryColors";
 import { BalanceCard } from "./BalanceCard";
 import { TimeRangeTabs } from "./TimeRangeTabs";
-import { DailySpendChart } from "./DailySpendChart";
+import { TrendChart, type TrendSeries } from "./TrendChart";
 import { AllocationList } from "./AllocationList";
 import { MonthNav } from "./MonthNav";
 import { DailyTransactionList } from "./DailyTransactionList";
 import { Panel } from "./Panel";
+
+const DAILY_SPEND_SERIES: TrendSeries[] = [{ key: "expense", color: "#B23B3B" }];
 
 export function DailyView({
   transactions,
@@ -32,8 +34,9 @@ export function DailyView({
   /** Category -> monthly limit for the current pay cycle. */
   budgets: Record<string, number>;
 }) {
+  const currentMonth = todayISO.slice(0, 7);
   const [range, setRange] = useState<TimeRange>("1M");
-  const [month, setMonth] = useState(monthOf(todayISO));
+  const [month, setMonth] = useState(currentMonth);
   const [category, setCategory] = useState<string | null>(null);
   const transactionsRef = useRef<HTMLDivElement>(null);
 
@@ -42,17 +45,17 @@ export function DailyView({
     () => filterByTimeRange(dailySpend, range, todayISO),
     [dailySpend, range, todayISO]
   );
-  const monthlyTotals = useMemo(
-    () => computeMonthlyTotals(transactions, month),
+  const monthlyExpense = useMemo(
+    () => computeMonthlyExpense(transactions, month),
     [transactions, month]
   );
   const previousMonthExpense = useMemo(
-    () => computeMonthlyTotals(transactions, shiftMonth(month, -1)).expense,
+    () => computeMonthlyExpense(transactions, shiftMonth(month, -1)),
     [transactions, month]
   );
   const { hidden } = useBalanceVisibility();
   const categoryBreakdown = useMemo(
-    () => computeCategoryBreakdown(transactions, month, "expense"),
+    () => computeCategoryBreakdown(transactions, month),
     [transactions, month]
   );
 
@@ -74,8 +77,8 @@ export function DailyView({
   return (
     <div className="space-y-4 sm:space-y-6">
       <BalanceCard
-        label={month === monthOf(todayISO) ? "Spending this month" : `Spending in ${formatMonthLabel(month)}`}
-        balance={monthlyTotals.expense}
+        label={month === currentMonth ? "Spending this month" : `Spending in ${formatMonthLabel(month)}`}
+        balance={monthlyExpense}
         caption={`vs ${displayIDR(previousMonthExpense, hidden)} in ${formatMonthLabel(shiftMonth(month, -1))}`}
       />
 
@@ -94,7 +97,7 @@ export function DailyView({
             <h2 className="text-sm font-medium text-[#1A1B1E]">Daily spending</h2>
             <TimeRangeTabs value={range} onChange={setRange} />
           </div>
-          <DailySpendChart points={chartPoints} />
+          <TrendChart points={chartPoints} series={DAILY_SPEND_SERIES} />
         </Panel>
 
         <Panel className="lg:col-span-2">

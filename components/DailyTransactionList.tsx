@@ -1,15 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Search } from "lucide-react";
 import { displayIDR, formatDateWithDay } from "@/lib/format";
 import { categoryColor } from "@/lib/categoryColors";
 import { useBalanceVisibility } from "@/lib/balanceVisibility";
-import {
-  filterDailyTransactions,
-  groupTransactionsByDay,
-  paginateDayGroups,
-} from "@/lib/aggregations";
+import { filterDailyTransactions, groupTransactionsByDay } from "@/lib/aggregations";
 import { editDailyTransaction } from "@/app/actions";
 import { getTodayISO, addDays } from "@/lib/telegram/dateUtils";
 import { Pagination } from "./Pagination";
@@ -156,15 +152,19 @@ export function DailyTransactionList({
   const [editingId, setEditingId] = useState<string | null>(null);
   const { hidden } = useBalanceVisibility();
 
-  const filtered = filterDailyTransactions(transactions, {
-    month,
-    type,
-    category: category ?? undefined,
-    searchText: search,
-  });
-  const groups = groupTransactionsByDay(filtered);
+  const filtered = useMemo(
+    () =>
+      filterDailyTransactions(transactions, {
+        month,
+        type,
+        category: category ?? undefined,
+        searchText: search,
+      }),
+    [transactions, month, type, category, search]
+  );
+  const groups = useMemo(() => groupTransactionsByDay(filtered), [filtered]);
   const totalPages = Math.max(1, Math.ceil(groups.length / DAYS_PER_PAGE));
-  const pagedGroups = paginateDayGroups(groups, page, DAYS_PER_PAGE);
+  const pagedGroups = groups.slice((page - 1) * DAYS_PER_PAGE, page * DAYS_PER_PAGE);
 
   return (
     <div>

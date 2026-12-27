@@ -4,14 +4,12 @@ import {
   filterByTimeRange,
   computeCategoryBreakdown,
   computeCycleSpendByCategory,
-  computeMonthlyTotals,
+  computeMonthlyExpense,
   filterDailyTransactions,
   groupTransactionsByDay,
-  paginateDayGroups,
   computeSavingsBalance,
   computeDepositoTotal,
   depositoBadge,
-  computeNetWorth,
   computeNetWorthOverTime,
   computeMonthChange,
 } from "../aggregations";
@@ -78,7 +76,7 @@ describe("filterByTimeRange", () => {
 });
 
 describe("computeCategoryBreakdown", () => {
-  it("sums by category for the given month, excluding pending and other months", () => {
+  it("sums expenses by category for the given month, excluding pending and other months", () => {
     const txns = [
       daily({ category: "Food", amount: 25000, date: "2026-07-01" }),
       daily({ category: "Food", amount: 15000, date: "2026-07-15" }),
@@ -87,7 +85,7 @@ describe("computeCategoryBreakdown", () => {
       daily({ category: "Food", amount: 5000, date: "2026-06-30" }), // different month
     ];
 
-    const result = computeCategoryBreakdown(txns, "2026-07", "expense");
+    const result = computeCategoryBreakdown(txns, "2026-07");
     expect(result).toEqual([
       { category: "Food", total: 40000 },
       { category: "Transport", total: 10000 },
@@ -114,17 +112,14 @@ describe("computeCycleSpendByCategory", () => {
   });
 });
 
-describe("computeMonthlyTotals", () => {
-  it("includes pending entries (unlike category breakdown)", () => {
+describe("computeMonthlyExpense", () => {
+  it("includes pending expenses (unlike category breakdown) and ignores income", () => {
     const txns = [
       daily({ type: "expense", amount: 25000, date: "2026-07-01" }),
       daily({ type: "expense", amount: 99999, date: "2026-07-03", pending: true }),
       daily({ type: "income", amount: 5000000, date: "2026-07-05" }),
     ];
-    expect(computeMonthlyTotals(txns, "2026-07")).toEqual({
-      income: 5000000,
-      expense: 124999,
-    });
+    expect(computeMonthlyExpense(txns, "2026-07")).toBe(124999);
   });
 });
 
@@ -194,35 +189,6 @@ describe("groupTransactionsByDay", () => {
   });
 });
 
-describe("paginateDayGroups", () => {
-  const groups = [
-    { date: "2026-07-18", transactions: [] },
-    { date: "2026-07-17", transactions: [] },
-    { date: "2026-07-16", transactions: [] },
-    { date: "2026-07-15", transactions: [] },
-    { date: "2026-07-14", transactions: [] },
-  ];
-
-  it("returns a page of complete day groups", () => {
-    expect(paginateDayGroups(groups, 1, 3).map((g) => g.date)).toEqual([
-      "2026-07-18",
-      "2026-07-17",
-      "2026-07-16",
-    ]);
-  });
-
-  it("returns the remainder on the last page", () => {
-    expect(paginateDayGroups(groups, 2, 3).map((g) => g.date)).toEqual([
-      "2026-07-15",
-      "2026-07-14",
-    ]);
-  });
-
-  it("returns an empty array past the last page", () => {
-    expect(paginateDayGroups(groups, 3, 3)).toEqual([]);
-  });
-});
-
 describe("computeSavingsBalance", () => {
   it("nets in/out", () => {
     expect(
@@ -255,24 +221,24 @@ describe("computeDepositoTotal", () => {
 });
 
 describe("computeNetWorthOverTime", () => {
-  it("drops a certificate from the deposito line on its maturity date", () => {
+  it("splits daily flow across savings and deposito and returns matured deposito to daily", () => {
     const points = computeNetWorthOverTime(
-      [],
-      [],
+      [{ date: "2026-06-25", type: "income", amount: 50_000_000 }],
+      [{ date: "2026-06-25", direction: "in", amount: 5_000_000 }],
       [
         {
           openedDate: "2026-06-25",
           maturityDate: "2026-09-25",
-          principal: 40_368_000,
+          principal: 40_000_000,
           status: "active",
         },
       ],
       "2026-09-26"
     );
-    expect(points.map((p) => [p.date, p.deposito])).toEqual([
-      ["2026-06-25", 40_368_000],
-      ["2026-09-25", 0],
-      ["2026-09-26", 0],
+    expect(points).toEqual([
+      { date: "2026-06-25", daily: 5_000_000, savings: 5_000_000, deposito: 40_000_000, total: 50_000_000 },
+      { date: "2026-09-25", daily: 45_000_000, savings: 5_000_000, deposito: 0, total: 50_000_000 },
+      { date: "2026-09-26", daily: 45_000_000, savings: 5_000_000, deposito: 0, total: 50_000_000 },
     ]);
   });
 });
@@ -299,26 +265,6 @@ describe("depositoBadge", () => {
       label: "Closed",
       matured: true,
     });
-  });
-});
-
-describe("computeNetWorth", () => {
-  it("takes Savings and Deposito out of Daily, so moving money doesn't change the total", () => {
-    // Payday: +18.6jt salary, -2jt to mum, 11.6jt moved into savings.
-    expect(computeNetWorth(16_600_000, 11_600_000, 0)).toEqual({
-      daily: 5_000_000,
-      savings: 11_600_000,
-      deposito: 0,
-      total: 16_600_000,
-    });
-  });
-
-  it("returns a matured deposito's money to Daily", () => {
-    const beforeMaturity = computeNetWorth(40_000_000, 0, 35_000_000);
-    const afterMaturity = computeNetWorth(40_000_000, 0, 0);
-    expect(beforeMaturity.daily).toBe(5_000_000);
-    expect(afterMaturity.daily).toBe(40_000_000);
-    expect(afterMaturity.total).toBe(beforeMaturity.total);
   });
 });
 

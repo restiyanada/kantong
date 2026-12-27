@@ -20,7 +20,6 @@ vi.mock("../../db/budgets", () => ({
 vi.mock("../telegramApi", () => ({
   sendMessage: vi.fn(async () => undefined),
   answerCallbackQuery: vi.fn(async () => undefined),
-  editMessageReplyMarkup: vi.fn(async () => undefined),
   editMessageText: vi.fn(async () => undefined),
 }));
 

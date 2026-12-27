@@ -7,8 +7,6 @@
  * variants, used once data has passed through lib/crypto.ts.
  */
 
-export type Pocket = "daily" | "savings" | "deposito";
-
 export const DAILY_EXPENSE_CATEGORIES = [
   "Food",
   "Transport",
@@ -22,8 +20,6 @@ export const DAILY_EXPENSE_CATEGORIES = [
 export const DAILY_INCOME_CATEGORIES = ["Salary", "Other Income"] as const;
 
 export type DailyExpenseCategory = (typeof DAILY_EXPENSE_CATEGORIES)[number];
-export type DailyIncomeCategory = (typeof DAILY_INCOME_CATEGORIES)[number];
-export type DailyCategory = DailyExpenseCategory | DailyIncomeCategory;
 
 /** Daily pocket transaction, as stored in Firestore. */
 export interface DailyTransaction {
@@ -31,7 +27,7 @@ export interface DailyTransaction {
   type: "income" | "expense";
   amount: string; // encrypted
   /** Empty string while `pending` is true (category not yet picked). */
-  category: DailyCategory | string;
+  category: string;
   /** True until the person taps a category button (PRD 5.6). */
   pending: boolean;
   note: string;
@@ -68,7 +64,7 @@ export interface SavingsTransactionDecrypted
   amount: number;
 }
 
-export type DepositoStatus = "active" | "matured" | "closed";
+export type DepositoStatus = "active" | "closed";
 
 /** Deposito certificate, as stored in Firestore. */
 export interface DepositoCertificate {

@@ -90,7 +90,6 @@ describe("parseDanamon", () => {
     expect(result.note).toBe("QR CITITRANS WEB");
     expect(result.category).toBe("Other");
     expect(result.pending).toBe(true);
-    expect(result.referenceId).toBe("0624355032649033");
   });
 
   it("skips a transfer to the user's own account", () => {
@@ -107,7 +106,6 @@ describe("parseDanamon", () => {
     expect(result.note).toBe("Transfer to Siti Aminah");
     expect(result.category).toBe("Other");
     expect(result.pending).toBe(true);
-    expect(result.referenceId).toBe("2026092520010676931");
   });
 
   it("reads the amount from a Danamon-to-Danamon transfer, labelled just 'Nominal' (real bug)", () => {

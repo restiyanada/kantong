@@ -37,16 +37,16 @@ function getKey(): Buffer {
 }
 
 /**
- * Encrypts a plaintext string. Stored format is a single string:
+ * Encrypts a monetary amount (stored as IDR integer) into:
  *   base64(iv) + "." + base64(authTag) + "." + base64(ciphertext)
  */
-function encrypt(plaintext: string): string {
+export function encryptAmount(amount: number): string {
   const key = getKey();
   const iv = randomBytes(IV_LENGTH);
   const cipher = createCipheriv(ALGORITHM, key, iv);
 
   const ciphertext = Buffer.concat([
-    cipher.update(plaintext, "utf8"),
+    cipher.update(String(amount), "utf8"),
     cipher.final(),
   ]);
   const authTag = cipher.getAuthTag();
@@ -58,8 +58,8 @@ function encrypt(plaintext: string): string {
   ].join(".");
 }
 
-/** Decrypts a string produced by `encrypt`. */
-function decrypt(encrypted: string): string {
+/** Decrypts a monetary amount produced by `encryptAmount` back into a number. */
+export function decryptAmount(encrypted: string): number {
   const key = getKey();
   const parts = encrypted.split(".");
   if (parts.length !== 3) {
@@ -79,15 +79,5 @@ function decrypt(encrypted: string): string {
     decipher.final(),
   ]);
 
-  return plaintext.toString("utf8");
-}
-
-/** Convenience wrapper for encrypting a monetary amount (stored as IDR integer). */
-export function encryptAmount(amount: number): string {
-  return encrypt(String(amount));
-}
-
-/** Convenience wrapper for decrypting a monetary amount back into a number. */
-export function decryptAmount(encrypted: string): number {
-  return Number(decrypt(encrypted));
+  return Number(plaintext.toString("utf8"));
 }

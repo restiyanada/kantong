@@ -334,7 +334,6 @@ Resti
     expect(result.date).toBe("2026-09-19");
     expect(result.category).toBe("Other");
     expect(result.note).toBe("Subscription - PaHe: Paket Hemat");
-    expect(result.referenceId).toBe("144da58cae8f40358d425f1a10924230");
   });
 
   it("classifies GrabMart as Shopping, reading the hero total not the Subtotal it contains as a substring", () => {
@@ -344,7 +343,6 @@ Resti
     expect(result.date).toBe("2026-09-21");
     expect(result.category).toBe("Shopping");
     expect(result.note).toBe("GrabMart - ALFAMIDI - RM HARSONO MH35 Alfamidi Rm Harsono");
-    expect(result.referenceId).toBe("A-9S48CCBWXDI7AV");
     expect(result.pending).toBe(false);
   });
 

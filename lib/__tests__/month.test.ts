@@ -1,11 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { monthOf, shiftMonth, formatMonthLabel, budgetCycleOf } from "../month";
-
-describe("monthOf", () => {
-  it("extracts YYYY-MM from a date", () => {
-    expect(monthOf("2026-07-15")).toBe("2026-07");
-  });
-});
+import { shiftMonth, formatMonthLabel, budgetCycleOf } from "../month";
 
 describe("shiftMonth", () => {
   it("moves forward within the same year", () => {

@@ -1,5 +1,5 @@
 import { normalizeIDRAmount } from "./normalizeAmount";
-import { parseEnglishAbbrevDate } from "./parseDate";
+import { parseAbbrevMonthDate } from "./parseDate";
 import { decodeHtmlEntities } from "./decodeEntities";
 import type { ParseResult } from "./types";
 
@@ -115,27 +115,14 @@ export function parseGrab(subject: string, body: string): ParseResult {
   const amount = extractTotal(body);
   if (!amount) return null;
 
-  const date = parseEnglishAbbrevDate(body);
+  const date = parseAbbrevMonthDate(body);
   if (!date) return null;
-
-  const referenceMatch =
-    /(?:Booking ID|Kode Booking|Pesanan ID|Transaction ID|No\.\s*Order)\s*(?:\([^)]*\))?\s*:?\s*\n?\s*(\S+)/.exec(
-      body
-    );
-  const referenceId = referenceMatch?.[1];
 
   const type = detectGrabType(subject, body);
 
   switch (type) {
     case "express":
-      return {
-        amount,
-        category: "Other",
-        pending: false,
-        note: "GrabExpress",
-        date,
-        referenceId,
-      };
+      return { amount, category: "Other", pending: false, note: "GrabExpress", date };
     case "tip": {
       const driver = extractDriverName(body);
       return {
@@ -144,7 +131,6 @@ export function parseGrab(subject: string, body: string): ParseResult {
         pending: false,
         note: driver ? `Tip - ${driver}` : "Grab Tip",
         date,
-        referenceId,
       };
     }
     case "subscription": {
@@ -155,7 +141,6 @@ export function parseGrab(subject: string, body: string): ParseResult {
         pending: false,
         note: name ? `Subscription - ${name}` : "Grab Subscription",
         date,
-        referenceId,
       };
     }
     case "food": {
@@ -166,7 +151,6 @@ export function parseGrab(subject: string, body: string): ParseResult {
         pending: false,
         note: restaurant ? `Grab Food - ${restaurant}` : "GrabFood",
         date,
-        referenceId,
       };
     }
     case "mart": {
@@ -177,7 +161,6 @@ export function parseGrab(subject: string, body: string): ParseResult {
         pending: false,
         note: store ? `GrabMart - ${store}` : "GrabMart",
         date,
-        referenceId,
       };
     }
     case "car":
@@ -190,7 +173,6 @@ export function parseGrab(subject: string, body: string): ParseResult {
         pending: false,
         note: trip ? `${label} from ${trip.pickup} to ${trip.destination}` : label,
         date,
-        referenceId,
       };
     }
   }

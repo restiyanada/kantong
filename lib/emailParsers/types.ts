@@ -16,8 +16,6 @@ export interface ParsedEmailTransaction {
   pending: boolean;
   note: string;
   date: string; // YYYY-MM-DD
-  /** Reference/booking number for logging/debugging, not used for dedupe. */
-  referenceId?: string;
 }
 
 export type ParseResult =
@@ -45,7 +43,6 @@ export interface ParsedSavingsDeposit {
   goal: string;
   note: string;
   date: string; // YYYY-MM-DD
-  referenceId?: string;
 }
 
 export type DBSParseResult = ParseResult | ParsedSavingsDeposit;

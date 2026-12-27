@@ -25,7 +25,6 @@ export function parseLine(
   }
 
   let date = todayISO;
-  let backdated = false;
   let remainder = trimmed;
 
   const backdateMatch = BACKDATE_PREFIX.exec(trimmed);
@@ -41,7 +40,6 @@ export function parseLine(
       };
     }
     date = resolved;
-    backdated = true;
     remainder = backdateMatch[3].trim();
   }
 
@@ -49,22 +47,21 @@ export function parseLine(
   const first = tokens[0]?.toLowerCase();
 
   if (first === "nabung") {
-    return parseSavingsLine(rawLine, tokens.slice(1), date, backdated);
+    return parseSavingsLine(rawLine, tokens.slice(1), date);
   }
   if (first === "deposito") {
-    return parseDepositoLine(rawLine, tokens.slice(1), date, backdated);
+    return parseDepositoLine(rawLine, tokens.slice(1), date);
   }
   if (first === "budget") {
     return parseBudgetLine(rawLine, tokens.slice(1));
   }
-  return parseDailyLine(rawLine, tokens, date, backdated);
+  return parseDailyLine(rawLine, tokens, date);
 }
 
 function parseDailyLine(
   rawLine: string,
   tokens: string[],
-  date: string,
-  backdated: boolean
+  date: string
 ): ParsedLine {
   const signed = tokens[0] ? parseSignedAmount(tokens[0]) : null;
   if (!signed) {
@@ -91,15 +88,13 @@ function parseDailyLine(
     needsCategory: !matched,
     note: (matched?.rest ?? rest).join(" "),
     date,
-    backdated,
   };
 }
 
 function parseSavingsLine(
   rawLine: string,
   tokens: string[],
-  date: string,
-  backdated: boolean
+  date: string
 ): ParsedLine {
   const signed = tokens[0] ? parseSignedAmount(tokens[0]) : null;
   if (!signed || !signed.sign) {
@@ -122,15 +117,13 @@ function parseSavingsLine(
     goal: matched?.matched ?? SAVINGS_DEFAULT_GOAL,
     note: (matched?.rest ?? rest).join(" "),
     date,
-    backdated,
   };
 }
 
 function parseDepositoLine(
   rawLine: string,
   tokens: string[],
-  date: string,
-  backdated: boolean
+  date: string
 ): ParsedLine {
   const action = tokens[0]?.toLowerCase();
 
@@ -185,7 +178,6 @@ function parseDepositoLine(
     termMonths,
     openedDate: date,
     maturityDate: addMonths(date, termMonths),
-    backdated,
   };
 }
 

@@ -8,17 +8,7 @@ const TIMEZONE = "Asia/Jakarta";
 
 /** Returns "today" as YYYY-MM-DD in Asia/Jakarta, regardless of server TZ. */
 export function getTodayISO(): string {
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: TIMEZONE,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(new Date());
-
-  const year = parts.find((p) => p.type === "year")!.value;
-  const month = parts.find((p) => p.type === "month")!.value;
-  const day = parts.find((p) => p.type === "day")!.value;
-  return `${year}-${month}-${day}`;
+  return new Intl.DateTimeFormat("en-CA", { timeZone: TIMEZONE }).format(new Date());
 }
 
 /**
@@ -78,9 +68,7 @@ export function addMonths(dateISO: string, months: number): string {
 /** Adds (or subtracts, if negative) whole days to a YYYY-MM-DD date. */
 export function addDays(dateISO: string, days: number): string {
   const [year, month, day] = dateISO.split("-").map(Number);
-  const ms = Date.UTC(year, month - 1, day) + days * 86_400_000;
-  const d = new Date(ms);
-  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}-${String(d.getUTCDate()).padStart(2, "0")}`;
+  return new Date(Date.UTC(year, month - 1, day + days)).toISOString().slice(0, 10);
 }
 
 /** Whole days from `fromISO` to `toISO` (positive if `toISO` is later). */

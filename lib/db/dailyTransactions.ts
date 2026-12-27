@@ -86,16 +86,6 @@ export async function updateDailyTransaction(
     });
 }
 
-export async function getDailyTransaction(
-  id: string
-): Promise<DailyTransactionDecrypted | null> {
-  const snap = await getDb().collection(COLLECTION).doc(id).get();
-  if (!snap.exists) return null;
-
-  const data = snap.data() as Omit<DailyTransaction, "id">;
-  return { id: snap.id, ...data, amount: decryptAmount(data.amount) };
-}
-
 /** All Daily transactions, decrypted — used by the web app. */
 export async function listDailyTransactions(): Promise<DailyTransactionDecrypted[]> {
   const snap = await getDb().collection(COLLECTION).get();

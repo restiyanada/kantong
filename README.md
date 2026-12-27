@@ -10,7 +10,7 @@ Personal money tracker (IDR, `Asia/Jakarta`) built with Next.js, Firestore, Tele
 
 ## Setup
 
-1. Copy `env.example` to `.env.local` and fill in the values.
+1. Copy `.env.example` to `.env.local` and fill in the values.
 2. Install dependencies and run locally:
 
 ```bash

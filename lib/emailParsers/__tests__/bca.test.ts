@@ -155,7 +155,6 @@ describe("parseBCA", () => {
     expect(result.date).toBe("2026-09-23");
     expect(result.note).toBe("PLN PREPAID");
     expect(result.category).toBe("Bills");
-    expect(result.referenceId).toBe("9527120260923190837641TPP53699");
     expect(result.pending).toBe(false);
   });
 

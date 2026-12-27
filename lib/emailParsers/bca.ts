@@ -51,22 +51,19 @@ export function parseBCA(body: string): ParseResult {
     return { skip: true, reason: "transaction not successful" };
   }
 
-  const referenceMatch = /(?:Nomor Referensi|No\.\s*Referensi)\s*:\s*(\S+)/.exec(body);
-  const referenceId = referenceMatch?.[1];
-
   const jenisTransaksiMatch = /Jenis Transaksi\s*:\s*(.+)/.exec(body);
   if (jenisTransaksiMatch) {
-    return parsePembayaranOrVA(body, jenisTransaksiMatch[1], referenceId);
+    return parsePembayaranOrVA(body, jenisTransaksiMatch[1]);
   }
 
   const jenisTransferMatch = /Jenis Transfer\s*:\s*(.+)/.exec(body);
   if (jenisTransferMatch) {
-    return parseAccountTransfer(body, referenceId);
+    return parseAccountTransfer(body);
   }
 
   const typeTransaksiMatch = /Type Transaksi\s*:\s*(.+)/.exec(body);
   if (typeTransaksiMatch) {
-    return parseBillerPurchase(body, referenceId);
+    return parseBillerPurchase(body);
   }
 
   return null; // neither known field present — genuinely unrecognized shape
@@ -82,11 +79,7 @@ function isEwalletTopup(product: string): boolean {
   return EWALLET_PRODUCT_KEYWORDS.some((keyword) => upper.includes(keyword));
 }
 
-function parsePembayaranOrVA(
-  body: string,
-  jenis: string,
-  referenceId: string | undefined
-): ParseResult {
+function parsePembayaranOrVA(body: string, jenis: string): ParseResult {
   const isVATransfer = /transfer ke bca virtual account/i.test(jenis);
 
   const productMatch = /Nama Perusahaan\/Produk\s*:\s*(.+)/.exec(body);
@@ -128,14 +121,10 @@ function parsePembayaranOrVA(
     pending: category === null,
     note: merchant,
     date,
-    referenceId,
   };
 }
 
-function parseBillerPurchase(
-  body: string,
-  referenceId: string | undefined
-): ParseResult {
+function parseBillerPurchase(body: string): ParseResult {
   const amountMatch = /Total Bayar\s*:\s*(?:RP|IDR)?\.?\s*([\d.,]+)/i.exec(body);
   const amount = amountMatch ? normalizeIDRAmount(amountMatch[1]) : null;
   if (!amount) return null;
@@ -155,14 +144,10 @@ function parseBillerPurchase(
     pending: category === null,
     note: merchant,
     date,
-    referenceId,
   };
 }
 
-function parseAccountTransfer(
-  body: string,
-  referenceId: string | undefined
-): ParseResult {
+function parseAccountTransfer(body: string): ParseResult {
   const recipientMatch = /Nama Penerima\s*:\s*(.+)/.exec(body);
   const recipient = recipientMatch ? decodeHtmlEntities(recipientMatch[1].trim()) : null;
 
@@ -188,6 +173,5 @@ function parseAccountTransfer(
     pending: category === null,
     note: recipient,
     date,
-    referenceId,
   };
 }

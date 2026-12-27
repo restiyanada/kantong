@@ -11,7 +11,7 @@ import {
 import { setBudgetLimit } from "../db/budgets";
 import { budgetCycleOf, formatMonthLabel, PAYDAY_DAY } from "../month";
 import { getTodayISO } from "./dateUtils";
-import { parseMessage } from "./parseMessage";
+import { parseLine } from "./parseLine";
 import type { ParsedLine } from "./types";
 import {
   sendMessage,
@@ -84,12 +84,16 @@ async function handleMessage(message: TelegramMessage): Promise<void> {
   }
 
   const todayISO = getTodayISO();
-  const result = parseMessage(text, todayISO);
-  const isBulk = result.lines.length > 1;
+  const lines = text
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map((line) => parseLine(line, todayISO));
+  const isBulk = lines.length > 1;
   const deferredPrompts: Array<() => Promise<void>> = [];
 
   const outcomes: LineOutcome[] = [];
-  for (const line of result.lines) {
+  for (const line of lines) {
     outcomes.push(await processLine(line, chatId, todayISO, deferredPrompts));
   }
 
