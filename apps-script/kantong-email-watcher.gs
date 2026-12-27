@@ -44,32 +44,42 @@ const SEARCH_AFTER_CUTOFF = new Date("2026-06-25T00:00:00+07:00"); // WIB
 
 /** Entry point — run manually once, then on the recurring trigger. */
 function processKantongEmails() {
-  const props = PropertiesService.getScriptProperties();
-  const apiUrl = props.getProperty("KANTONG_API_URL");
-  const apiSecret = props.getProperty("KANTONG_API_SECRET");
-
-  if (!apiUrl || !apiSecret) {
-    Logger.log(
-      "Missing KANTONG_API_URL or KANTONG_API_SECRET script property — set both under Project Settings > Script Properties."
-    );
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(0)) {
+    Logger.log("Another run is already in progress — skipping.");
     return;
   }
 
-  const processedLabel = getOrCreateProcessedLabel();
-  const senderQuery = KNOWN_SENDERS.map((s) => `from:${s}`).join(" OR ");
-  const query = `(${senderQuery}) -label:${PROCESSED_LABEL_NAME} after:${SEARCH_AFTER_DATE}`;
+  try {
+    const props = PropertiesService.getScriptProperties();
+    const apiUrl = props.getProperty("KANTONG_API_URL");
+    const apiSecret = props.getProperty("KANTONG_API_SECRET");
 
-  const threads = GmailApp.search(query, 0, MAX_THREADS_PER_RUN);
-  Logger.log(`Found ${threads.length} unprocessed thread(s).`);
-
-  for (const thread of threads) {
-    const allOk = processThread(thread, apiUrl, apiSecret);
-    // Only mark as processed if every message in the thread went through
-    // cleanly — a 5xx/network error should be retried on the next run,
-    // not silently skipped forever.
-    if (allOk) {
-      thread.addLabel(processedLabel);
+    if (!apiUrl || !apiSecret) {
+      Logger.log(
+        "Missing KANTONG_API_URL or KANTONG_API_SECRET script property — set both under Project Settings > Script Properties."
+      );
+      return;
     }
+
+    const processedLabel = getOrCreateProcessedLabel();
+    const senderQuery = KNOWN_SENDERS.map((s) => `from:${s}`).join(" OR ");
+    const query = `(${senderQuery}) -label:${PROCESSED_LABEL_NAME} after:${SEARCH_AFTER_DATE}`;
+
+    const threads = GmailApp.search(query, 0, MAX_THREADS_PER_RUN);
+    Logger.log(`Found ${threads.length} unprocessed thread(s).`);
+
+    for (const thread of threads) {
+      const allOk = processThread(thread, apiUrl, apiSecret);
+      // Only mark as processed if every message in the thread went through
+      // cleanly — a 5xx/network error should be retried on the next run,
+      // not silently skipped forever.
+      if (allOk) {
+        thread.addLabel(processedLabel);
+      }
+    }
+  } finally {
+    lock.releaseLock();
   }
 }
 
@@ -158,13 +168,15 @@ function getMessageBody(message) {
 function htmlToRoughText(html) {
   return html
     .replace(/<style[\s\S]*?<\/style>/gi, "")
-    .replace(/<\/(tr|div|p|li|h[1-6])>|<br\s*\/?>/gi, "\n")
+    .replace(/<\/(tr|div)>/gi, "\u0001")
     .replace(/<[^>]+>/g, " ")
     .replace(/&nbsp;/gi, " ")
-    .split("\n")
-    .map((line) => line.replace(/[ \t]+/g, " ").trim())
+    .replace(/\s+/g, " ")
+    .split("\u0001")
+    .map((line) => line.trim())
     .filter((line) => line.length > 0)
-    .join("\n");
+    .join("\n")
+    .trim();
 }
 
 function getOrCreateProcessedLabel() {
