@@ -20,7 +20,8 @@
 export function getOwnNamePattern(): RegExp | null {
   const name = process.env.OWN_NAME;
   if (!name) return null;
-  return new RegExp(name, "i");
+  const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(escaped, "i");
 }
 
 export function getOwnAccountAliases(): string[] {

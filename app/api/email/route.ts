@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { hasBearerToken } from "@/lib/accessGate";
 import { handleIncomingEmail, type EmailOutcome, type IncomingEmail } from "@/lib/emailHandler";
 import { sendMessage } from "@/lib/telegram/telegramApi";
 import { formatIDR } from "@/lib/format";
@@ -28,15 +29,29 @@ async function notify(outcome: EmailOutcome, email: IncomingEmail): Promise<void
 }
 
 export async function POST(request: NextRequest) {
-  const auth = request.headers.get("authorization");
-  if (auth !== `Bearer ${process.env.EMAIL_API_SECRET}`) {
+  if (!hasBearerToken(request.headers.get("authorization"), process.env.EMAIL_API_SECRET)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const body = await request.json();
-  const { from, subject, body: emailBody, messageId } = body as Partial<IncomingEmail>;
+  let body: Partial<IncomingEmail>;
+  try {
+    body = (await request.json()) as Partial<IncomingEmail>;
+  } catch {
+    return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
+  }
 
-  if (!from || !subject || !emailBody || !messageId) {
+  const { from, subject, body: emailBody, messageId } = body;
+
+  if (
+    typeof from !== "string" ||
+    typeof subject !== "string" ||
+    typeof emailBody !== "string" ||
+    typeof messageId !== "string" ||
+    !from ||
+    !subject ||
+    !emailBody ||
+    !messageId
+  ) {
     return NextResponse.json(
       { error: "Missing required fields: from, subject, body, messageId" },
       { status: 400 }

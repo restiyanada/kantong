@@ -99,11 +99,6 @@ function processThread(thread, apiUrl, apiSecret) {
       messageId: message.getId(),
     };
 
-    // TEMPORARY DEBUG — remove once the DBS QRIS parsing issue is fixed.
-    if (payload.subject.includes("QRIS")) {
-      Logger.log(`RAW BODY (${payload.messageId}):\n${payload.body}`);
-    }
-
     try {
       const response = UrlFetchApp.fetch(apiUrl, {
         method: "post",
@@ -163,15 +158,13 @@ function getMessageBody(message) {
 function htmlToRoughText(html) {
   return html
     .replace(/<style[\s\S]*?<\/style>/gi, "")
-    .replace(/<\/(tr|div)>/gi, "")
+    .replace(/<\/(tr|div|p|li|h[1-6])>|<br\s*\/?>/gi, "\n")
     .replace(/<[^>]+>/g, " ")
     .replace(/&nbsp;/gi, " ")
-    .replace(/\s+/g, " ")
-    .split("")
-    .map((line) => line.trim())
+    .split("\n")
+    .map((line) => line.replace(/[ \t]+/g, " ").trim())
     .filter((line) => line.length > 0)
-    .join("\n")
-    .trim();
+    .join("\n");
 }
 
 function getOrCreateProcessedLabel() {

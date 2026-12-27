@@ -32,7 +32,7 @@ export function decodeHtmlEntities(text: string): string {
     )
     .replace(/&#(\d+);/g, (_match, code: string) => String.fromCharCode(Number(code)))
     .replace(
-      /\b(amp|lt|gt|quot|apos)\b/gi,
+      /\b(amp|quot|apos)\b/gi,
       (_match, name: string) => NAMED_ENTITIES[name.toLowerCase()]
     )
     .replace(/\s{2,}/g, " ")

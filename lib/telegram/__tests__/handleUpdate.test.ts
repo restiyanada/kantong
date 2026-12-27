@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 vi.mock("../../db/dailyTransactions", () => ({
   createDailyTransaction: vi.fn(async () => "daily-doc-1"),
@@ -46,6 +46,11 @@ function message(text: string) {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  process.env.TELEGRAM_CHAT_ID = String(CHAT_ID);
+});
+
+afterEach(() => {
+  delete process.env.TELEGRAM_CHAT_ID;
 });
 
 describe("handleUpdate — Daily", () => {
@@ -281,5 +286,39 @@ describe("handleUpdate — callback queries", () => {
     });
 
     expect(renewCertificate).toHaveBeenCalledWith("c1", 6, expect.any(String));
+  });
+
+  it("rejects malformed callback query data without touching Firestore", async () => {
+    await handleUpdate({
+      update_id: 4,
+      callback_query: {
+        id: "cbq3",
+        data: "dep_p:c1:NaN",
+        message: { message_id: 44, chat: { id: CHAT_ID } },
+      },
+    });
+
+    expect(renewCertificate).not.toHaveBeenCalled();
+    expect(answerCallbackQuery).toHaveBeenCalledWith("cbq3", "Invalid term");
+  });
+});
+
+describe("handleUpdate — authorization", () => {
+  it("ignores messages from unauthorized chats", async () => {
+    await handleUpdate({
+      update_id: 5,
+      message: { message_id: 1, chat: { id: 999999 }, text: "25000 food nasi goreng" },
+    });
+
+    expect(createDailyTransaction).not.toHaveBeenCalled();
+    expect(sendMessage).not.toHaveBeenCalled();
+  });
+
+  it("ignores updates when TELEGRAM_CHAT_ID is unset", async () => {
+    delete process.env.TELEGRAM_CHAT_ID;
+    await handleUpdate(message("25000 food nasi goreng"));
+
+    expect(createDailyTransaction).not.toHaveBeenCalled();
+    expect(sendMessage).not.toHaveBeenCalled();
   });
 });

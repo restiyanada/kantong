@@ -62,6 +62,7 @@ export function DailyView({
     [transactions, cycle]
   );
   const budgetItems = Object.entries(budgets)
+    .filter(([, limit]) => Number.isFinite(limit) && limit > 0)
     .map(([budgetCategory, limit]) => ({
       label: budgetCategory,
       value: cycleSpend[budgetCategory] ?? 0,

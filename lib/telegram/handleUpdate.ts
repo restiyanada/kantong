@@ -25,10 +25,22 @@ import type {
   InlineKeyboardMarkup,
 } from "./telegramTypes";
 
+const ALLOWED_DAILY_CATEGORIES: ReadonlySet<string> = new Set([
+  ...DAILY_EXPENSE_CATEGORIES,
+  ...DAILY_INCOME_CATEGORIES,
+]);
+
+function isAllowedChat(chatId: number | undefined): boolean {
+  const allowed = Number(process.env.TELEGRAM_CHAT_ID);
+  return Number.isFinite(allowed) && allowed !== 0 && chatId === allowed;
+}
+
 export async function handleUpdate(update: TelegramUpdate): Promise<void> {
   if (update.message) {
+    if (!isAllowedChat(update.message.chat.id)) return;
     await handleMessage(update.message);
   } else if (update.callback_query) {
+    if (!isAllowedChat(update.callback_query.message?.chat.id)) return;
     await handleCallbackQuery(update.callback_query);
   }
 }
@@ -298,6 +310,10 @@ async function handleCallbackQuery(callbackQuery: TelegramCallbackQuery): Promis
 
   if (action === "dc") {
     const [id, category] = rest;
+    if (!id || !category || !ALLOWED_DAILY_CATEGORIES.has(category)) {
+      await answerCallbackQuery(callbackQuery.id, "Invalid category");
+      return;
+    }
     await resolveDailyCategory(id, category);
     await answerCallbackQuery(callbackQuery.id, `Saved: ${category}`);
     await editMessageText(chatId, messageId, `✅ Category set: ${category}`);
@@ -306,6 +322,10 @@ async function handleCallbackQuery(callbackQuery: TelegramCallbackQuery): Promis
 
   if (action === "dep_c") {
     const [id, closedDate] = rest;
+    if (!id || !closedDate || !/^\d{4}-\d{2}-\d{2}$/.test(closedDate)) {
+      await answerCallbackQuery(callbackQuery.id, "Invalid request");
+      return;
+    }
     await closeCertificate(id, closedDate);
     await answerCallbackQuery(callbackQuery.id, "Closed");
     await editMessageText(chatId, messageId, "✅ Deposito closed");
@@ -315,6 +335,10 @@ async function handleCallbackQuery(callbackQuery: TelegramCallbackQuery): Promis
   if (action === "dep_p") {
     const [id, termStr] = rest;
     const termMonths = Number(termStr);
+    if (!id || !Number.isInteger(termMonths) || termMonths <= 0) {
+      await answerCallbackQuery(callbackQuery.id, "Invalid term");
+      return;
+    }
     await renewCertificate(id, termMonths, getTodayISO());
     await answerCallbackQuery(callbackQuery.id, "Renewed");
     await editMessageText(chatId, messageId, `✅ Deposito renewed for ${termMonths} months`);

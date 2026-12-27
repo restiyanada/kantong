@@ -14,7 +14,7 @@ export async function createSavingsTransaction(data: {
   sourceMessageId?: string;
 }): Promise<string> {
   const db = getDb();
-  const doc = await db.collection(COLLECTION).add({
+  const payload = {
     direction: data.direction,
     amount: encryptAmount(data.amount),
     goal: data.goal,
@@ -22,7 +22,15 @@ export async function createSavingsTransaction(data: {
     date: data.date,
     createdAt: new Date().toISOString(),
     ...(data.sourceMessageId ? { sourceMessageId: data.sourceMessageId } : {}),
-  });
+  };
+
+  if (data.sourceMessageId) {
+    const ref = db.collection(COLLECTION).doc(`email_${encodeURIComponent(data.sourceMessageId)}`);
+    await ref.create(payload);
+    return ref.id;
+  }
+
+  const doc = await db.collection(COLLECTION).add(payload);
   return doc.id;
 }
 

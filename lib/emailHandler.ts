@@ -37,6 +37,12 @@ export type EmailOutcome =
  * failure. Dedupe happens after parsing since which collection to check
  * depends on the result type.
  */
+function isAlreadyExistsError(err: unknown): boolean {
+  if (!err || typeof err !== "object") return false;
+  const code = (err as { code?: unknown }).code;
+  return code === 6 || code === "already-exists" || code === "ALREADY_EXISTS";
+}
+
 export async function handleIncomingEmail(
   email: IncomingEmail
 ): Promise<EmailOutcome> {
@@ -61,14 +67,21 @@ export async function handleIncomingEmail(
       return { logged: false, reason: "duplicate (already logged)", notify: false };
     }
 
-    await createSavingsTransaction({
-      direction: "in",
-      amount: result.amount,
-      goal: result.goal,
-      note: result.note,
-      date: result.date,
-      sourceMessageId: email.messageId,
-    });
+    try {
+      await createSavingsTransaction({
+        direction: "in",
+        amount: result.amount,
+        goal: result.goal,
+        note: result.note,
+        date: result.date,
+        sourceMessageId: email.messageId,
+      });
+    } catch (err) {
+      if (isAlreadyExistsError(err)) {
+        return { logged: false, reason: "duplicate (already logged)", notify: false };
+      }
+      throw err;
+    }
 
     return {
       logged: true,
@@ -85,15 +98,22 @@ export async function handleIncomingEmail(
     return { logged: false, reason: "duplicate (already logged)", notify: false };
   }
 
-  await createDailyTransaction({
-    type: "expense", // income auto-logging is out of scope (NG1)
-    amount: result.amount,
-    category: result.category,
-    pending: result.pending,
-    note: result.note,
-    date: result.date,
-    sourceMessageId: email.messageId,
-  });
+  try {
+    await createDailyTransaction({
+      type: "expense", // income auto-logging is out of scope (NG1)
+      amount: result.amount,
+      category: result.category,
+      pending: result.pending,
+      note: result.note,
+      date: result.date,
+      sourceMessageId: email.messageId,
+    });
+  } catch (err) {
+    if (isAlreadyExistsError(err)) {
+      return { logged: false, reason: "duplicate (already logged)", notify: false };
+    }
+    throw err;
+  }
 
   return {
     logged: true,

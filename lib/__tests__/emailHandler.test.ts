@@ -195,6 +195,25 @@ Kamu telah berhasil melakukan transfer sebesar Rp 1000000 ke rekening yang berak
     expect(recordFailureNotified).toHaveBeenCalledWith("gmail-msg-3");
   });
 
+  it("treats concurrent ALREADY_EXISTS writes as a duplicate", async () => {
+    vi.mocked(createDailyTransaction).mockRejectedValueOnce(
+      Object.assign(new Error("ALREADY_EXISTS"), { code: 6 })
+    );
+
+    const outcome = await handleIncomingEmail({
+      from: "BCA <bca@bca.co.id>",
+      subject: "Internet Transaction Journal",
+      body: BCA_BODY,
+      messageId: "gmail-msg-race",
+    });
+
+    expect(outcome).toEqual({
+      logged: false,
+      reason: "duplicate (already logged)",
+      notify: false,
+    });
+  });
+
   it("does not re-notify a retry of the same unparseable message", async () => {
     vi.mocked(alreadyNotifiedFailure).mockResolvedValueOnce(true);
 

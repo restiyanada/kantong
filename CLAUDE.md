@@ -1,56 +1,17 @@
-import { getDb } from "../firestore";
-import { encryptAmount, decryptAmount } from "../crypto";
-import type { DailyTransaction, DailyTransactionDecrypted } from "@/types";
+# Kantong — Project Instructions
 
-const COLLECTION = "dailyTransactions";
+Personal IDR finance tracker built with Next.js (App Router), TypeScript, Tailwind CSS, Firestore (`firebase-admin`), Telegram Bot webhook, and a Google Apps Script Gmail forwarder.
 
-export async function createDailyTransaction(data: {
-  type: "income" | "expense";
-  amount: number;
-  category: string;
-  pending: boolean;
-  note: string;
-  date: string;
-}): Promise<string> {
-  const db = getDb();
-  const doc = await db.collection(COLLECTION).add({
-    type: data.type,
-    amount: encryptAmount(data.amount),
-    category: data.category,
-    pending: data.pending,
-    note: data.note,
-    date: data.date,
-    createdAt: new Date().toISOString(),
-  });
-  return doc.id;
-}
+## Key Architecture Rules
 
-/** Sets the category on a pending transaction once a button is tapped (PRD 5.6). */
-export async function resolveDailyCategory(
-  id: string,
-  category: string
-): Promise<void> {
-  await getDb().collection(COLLECTION).doc(id).update({
-    category,
-    pending: false,
-  });
-}
+- **Field-level encryption:** Monetary amounts (`amount`, `principal`) are encrypted at rest via AES-256-GCM in `lib/crypto.ts`. Categories, notes, dates, banks, and statuses remain plaintext for querying/aggregation.
+- **Dates & currency:** All dates are plain `YYYY-MM-DD` strings in `Asia/Jakarta` (`lib/telegram/dateUtils.ts`). Amounts are integer IDR formatted via `lib/format.ts`.
+- **Pure domain modules:** Keep parsers (`lib/emailParsers/`, `lib/telegram/`) and calculations (`lib/aggregations.ts`, `lib/month.ts`) pure and decoupled from Firestore (`lib/db/`) and HTTP handlers (`app/api/`).
+- **Security:** All API routes must fail closed on missing secrets (`lib/accessGate.ts`), Telegram updates must match `TELEGRAM_CHAT_ID`, and Server Actions must validate inputs after `requireAccess()`.
+- **Email watcher:** `apps-script/kantong-email-watcher.gs` is intentionally a dumb forwarder; keep all parsing logic in `lib/emailParsers/` with Vitest fixtures.
 
-export async function getDailyTransaction(
-  id: string
-): Promise<DailyTransactionDecrypted | null> {
-  const snap = await getDb().collection(COLLECTION).doc(id).get();
-  if (!snap.exists) return null;
+## Commands
 
-  const data = snap.data() as Omit<DailyTransaction, "id">;
-  return { id: snap.id, ...data, amount: decryptAmount(data.amount) };
-}
-
-/** All Daily transactions, decrypted — used by the web app. */
-export async function listDailyTransactions(): Promise<DailyTransactionDecrypted[]> {
-  const snap = await getDb().collection(COLLECTION).get();
-  return snap.docs.map((doc) => {
-    const data = doc.data() as Omit<DailyTransaction, "id">;
-    return { id: doc.id, ...data, amount: decryptAmount(data.amount) };
-  });
-}
+- `npm test` — run Vitest test suite
+- `npm run lint` — run ESLint
+- `npm run build` — build Next.js app (`next build --webpack`)

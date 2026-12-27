@@ -21,4 +21,10 @@ describe("decodeHtmlEntities", () => {
   it("collapses the double space left behind after repair", () => {
     expect(decodeHtmlEntities("A  amp  B")).toBe("A & B");
   });
+
+  it("does not corrupt Indonesian 'Lt' (Lantai) or 'GT' into angle brackets", () => {
+    expect(decodeHtmlEntities("GRAND INDONESIA LT 3")).toBe("GRAND INDONESIA LT 3");
+    expect(decodeHtmlEntities("GT AUTO")).toBe("GT AUTO");
+    expect(decodeHtmlEntities("A &lt; B &gt; C")).toBe("A < B > C");
+  });
 });

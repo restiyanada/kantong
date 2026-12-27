@@ -149,11 +149,12 @@ export function DailyTransactionList({
 }) {
   const [type, setType] = useState<(typeof TYPE_FILTERS)[number]>("all");
   const [search, setSearch] = useState("");
-  const [page, setPage] = useState(1);
+  const filterKey = `${month}|${type}|${search}|${category ?? ""}`;
+  const [pageState, setPageState] = useState({ key: filterKey, page: 1 });
+  const page = pageState.key === filterKey ? pageState.page : 1;
+  const setPage = (nextPage: number) => setPageState({ key: filterKey, page: nextPage });
   const [editingId, setEditingId] = useState<string | null>(null);
   const { hidden } = useBalanceVisibility();
-
-  useEffect(() => setPage(1), [month, type, search, category]);
 
   const filtered = filterDailyTransactions(transactions, {
     month,
